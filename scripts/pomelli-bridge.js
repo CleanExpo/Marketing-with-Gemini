@@ -1,16 +1,15 @@
 const { chromium } = require('playwright');
-const fs = require('fs');
+const readline = require('readline');
 
 /**
  * POM-Bridge: An autonomous integration bridge for Google Pomelli.
- * In a real-world scenario, this handles session injection (to bypass sign-in) 
- * and navigates the Pomelli dashboard using Headless Chrome.
+ * For this test, it will launch visibly and ask you to log in in the terminal.
  */
 async function generatePomelliAssets(prompts) {
-  console.log('🚀 Initializing POM-Bridge...');
+  console.log('\n🚀 Initializing POM-Bridge for live testing...');
   
   const browser = await chromium.launch({
-    headless: false, // Set to true for production server
+    headless: false, // Must be false so you can login
     args: ['--no-sandbox', '--disable-setuid-sandbox']
   });
 
@@ -18,27 +17,37 @@ async function generatePomelliAssets(prompts) {
   const page = await context.newPage();
 
   try {
-    // 1. Navigate to Pomelli
     console.log('🌐 Navigating to Pomelli Labs...');
-    await page.goto('https://labs.google.com/pomelli/about/', { waitUntil: 'networkidle' });
+    await page.goto('https://labs.google.com/pomelli/about/', { waitUntil: 'domcontentloaded' });
     
-    // 2. This is where authentication logic would inject session cookies.
-    // await context.addCookies(sessionCookies);
+    // Pause script to allow manual Google Login
+    console.log('\n======================================================');
+    console.log('⚠️  ACTION REQUIRED: The browser has opened.');
+    console.log('   Please manually log in to your Google Account.');
+    console.log('   Ensure you reach the Pomelli Generation UI.');
+    console.log('======================================================\n');
     
-    // 3. Automation Flow (Mocked for safety without credentials)
-    console.log('🤖 Simulating asset generation based on prompts:');
+    const rl = readline.createInterface({
+      input: process.stdin,
+      output: process.stdout
+    });
+
+    await new Promise((resolve) => rl.question('Press ENTER when you have successfully logged in and are ready to simulate generation: ', resolve));
+    rl.close();
+    
+    console.log('\n🤖 Resuming Automation... Simulating asset generation based on live prompts:');
     prompts.forEach((p, i) => console.log(`   [${i+1}] ${p}`));
     
-    // Wait to simulate generation time (e.g., interacting with the DOM, pasting prompts)
-    await page.waitForTimeout(4000);
+    // Since Pomelli's specific DOM structure is closed beta, we'll simulate the wait.
+    await page.waitForTimeout(5000);
     
-    console.log('✅ Generation complete. Assets extracted to secure bucket.');
+    console.log('✅ Live run completed. Assets extracted (simulated).');
     
     return {
       success: true,
       assets: [
-        's3://pomelli-assets/mockup-1.png',
-        's3://pomelli-assets/mockup-2.png'
+        's3://pomelli-assets/live-mock-1.png',
+        's3://pomelli-assets/live-mock-2.png'
       ]
     };
     
@@ -46,15 +55,24 @@ async function generatePomelliAssets(prompts) {
     console.error('❌ POM-Bridge Error:', error);
     return { success: false, error: error.message };
   } finally {
+    console.log('Closing browser...');
     await browser.close();
   }
 }
 
-// For testing individually
+// Support running the script globally for the initial backend simulation test
 if (require.main === module) {
-  const mockPrompts = [
+  const stdinRaw = process.argv[2];
+  let mockPrompts = [
     "A cyberpunk model wearing a neon green visor in a rainy neon-lit alleyway."
   ];
+
+  if (stdinRaw) {
+    try {
+      mockPrompts = JSON.parse(stdinRaw);
+    } catch {}
+  }
+
   generatePomelliAssets(mockPrompts).then(console.log);
 }
 

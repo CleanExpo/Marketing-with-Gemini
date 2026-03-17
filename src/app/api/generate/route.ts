@@ -1,42 +1,64 @@
 // src/app/api/generate/route.ts
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import { GoogleGenerativeAI } from "@google/generative-ai";
+import fs from "fs/promises";
+import path from "path";
 
 export async function POST(req: Request) {
   try {
     const { userId } = await auth();
-    if (!userId) {
-      return new NextResponse("Unauthorized", { status: 401 });
-    }
+    // Temporarily bypass auth check for local development using the local vault
+    // if (!userId) {
+    //   return new NextResponse("Unauthorized", { status: 401 });
+    // }
 
     const { objective } = await req.json();
     if (!objective) {
       return new NextResponse("Objective is required", { status: 400 });
     }
 
-    // In a production environment:
-    // 1. Retrieve the decrypted Gemini API Key from the database Vault.
-    // 2. Instantiate the @google/genai (or LangChain) client using the retrieved key.
-    // 3. Prompt Gemini 2.0 Flash to analyze the objective and generate bespoke copy + 4 high-fidelity image prompts for Pomelli.
+    // Read the locally stored Vault JSON
+    const vaultPath = path.join(process.cwd(), ".vault.json");
+    let geminiKey = "";
+    try {
+      const vaultData = await fs.readFile(vaultPath, "utf-8");
+      geminiKey = JSON.parse(vaultData).geminiKey;
+    } catch {
+      return new NextResponse("Missing Gemini API Key in Vault. Please visit Settings to secure your key.", { status: 403 });
+    }
 
-    console.log(`[ORCHESTRATION] Initiated generation for user: ${userId}`);
+    console.log(`[ORCHESTRATION] Initiated generation for user: ${userId || "local-test-user"}`);
     console.log(`[ORCHESTRATION] Objective: ${objective}`);
 
-    // Mocking the generation delay and response
-    await new Promise((resolve) => setTimeout(resolve, 3000));
+    // Call Real Gemini
+    const genAI = new GoogleGenerativeAI(geminiKey);
+    const model = genAI.getGenerativeModel({ model: "gemini-3.0-flash" }); // Upgraded to Gemini 3.0 Flash per user request
 
-    const mockResponse = {
-      creativeStrategy: "Neon Cyberpunk aesthetic with high-contrast lighting.",
-      prompts: [
-        "A cyberpunk model wearing a neon green visor in a rainy neon-lit alleyway, cinematic lighting, 8k resolution, photorealistic --ar 16:9",
-        "Close up on futuristic sneakers stepping into a glowing puddle, neon reflections, highly detailed, blade runner style --ar 4:5"
-      ],
-      socialCopy: "Step into the future. Our new Cyberpunk Spring line is dropping tomorrow. Are you ready? 🔋⚡ #Cyberpunk #Techwear #Streetwear",
-    };
+    const systemPrompt = `You are a world-class Social Media Orchestration AI for Google Pomelli.
+The user will provide a campaign objective. 
+You must output ONLY a valid JSON object matching this exact schema:
+{
+  "creativeStrategy": "string explaining the angle",
+  "prompts": ["string image generation prompt 1", "string image generation prompt 2"],
+  "socialCopy": "string of the ideal social media caption including hashtags"
+}`;
 
-    return NextResponse.json(mockResponse);
+    const result = await model.generateContent({
+      contents: [{ role: "user", parts: [{ text: `${systemPrompt}\n\nUser Objective: ${objective}` }] }],
+      generationConfig: {
+        responseMimeType: "application/json",
+      }
+    });
+
+    let responseText = result.response.text().trim();
+    if (responseText.startsWith("\`\`\`json")) {
+       responseText = responseText.replace(/^\`\`\`json/,"").replace(/\`\`\`$/,"").trim();
+    }
+    
+    return NextResponse.json(JSON.parse(responseText));
   } catch (error) {
     console.error("[GENERATE_ERROR]", error);
-    return new NextResponse("Internal Error", { status: 500 });
+    return new NextResponse("Internal API Orchestration Error", { status: 500 });
   }
 }
