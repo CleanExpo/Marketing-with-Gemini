@@ -8,14 +8,23 @@ import path from "path";
 export async function POST(req: Request) {
   try {
     const { userId } = await auth();
-    // Temporarily bypass auth check for local development using the local vault
-    // if (!userId) {
-    //   return new NextResponse("Unauthorized", { status: 401 });
-    // }
 
-    const { objective } = await req.json();
-    if (!objective) {
-      return new NextResponse("Objective is required", { status: 400 });
+    const body = await req.json();
+
+    // Support both legacy { objective } and new { brief } formats
+    let promptObjective: string;
+    if (body.brief) {
+      const { brandName, audience, platform, tone, objective } = body.brief;
+      promptObjective = `
+Brand: ${brandName}
+Target Audience: ${audience}
+Platform: ${platform}
+Tone: ${tone}
+Campaign Objective: ${objective}`;
+    } else if (body.objective) {
+      promptObjective = body.objective;
+    } else {
+      return new NextResponse("Brief or objective is required", { status: 400 });
     }
 
     // Read the locally stored Vault JSON
@@ -25,28 +34,34 @@ export async function POST(req: Request) {
       const vaultData = await fs.readFile(vaultPath, "utf-8");
       geminiKey = JSON.parse(vaultData).geminiKey;
     } catch {
-      return new NextResponse("Missing Gemini API Key in Vault. Please visit Settings to secure your key.", { status: 403 });
+      return new NextResponse("Missing Gemini API Key in Vault. Please connect your key first.", { status: 403 });
     }
 
-    console.log(`[ORCHESTRATION] Initiated generation for user: ${userId || "local-test-user"}`);
-    console.log(`[ORCHESTRATION] Objective: ${objective}`);
+    console.log(`[ORCHESTRATION] Generation for user: ${userId || "local-test-user"}`);
 
-    // Call Real Gemini — using correct model string from official docs:
-    // https://ai.google.dev/gemini-api/docs/models/gemini-3-flash-preview
+    // Call Gemini 3 Flash Preview — correct model string from official docs
     const genAI = new GoogleGenerativeAI(geminiKey);
     const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
 
     const systemPrompt = `You are a world-class Social Media Orchestration AI for Google Pomelli.
-The user will provide a campaign objective. 
+You will receive a structured campaign brief with brand name, target audience, platform, tone, and objective.
+Generate a comprehensive creative strategy tailored to the specific platform and audience.
+
 You must output ONLY a valid JSON object matching this exact schema:
 {
-  "creativeStrategy": "string explaining the angle",
-  "prompts": ["string image generation prompt 1", "string image generation prompt 2"],
-  "socialCopy": "string of the ideal social media caption including hashtags"
-}`;
+  "creativeStrategy": "A detailed 2-3 sentence creative strategy explaining the visual and messaging angle",
+  "prompts": ["Detailed image generation prompt 1 optimized for Pomelli/Imagen", "Detailed image generation prompt 2 optimized for Pomelli/Imagen", "Detailed image generation prompt 3 optimized for Pomelli/Imagen"],
+  "socialCopy": "Complete ready-to-post social media caption with emojis and hashtags, formatted for the specified platform"
+}
+
+Rules:
+- Generate exactly 3 image prompts optimized for Google Pomelli/Imagen image generation
+- Each prompt should be highly descriptive with art direction (lighting, composition, mood, color palette)
+- Social copy must match the specified tone and be formatted for the specified platform
+- Include relevant trending hashtags`;
 
     const result = await model.generateContent({
-      contents: [{ role: "user", parts: [{ text: `${systemPrompt}\n\nUser Objective: ${objective}` }] }],
+      contents: [{ role: "user", parts: [{ text: `${systemPrompt}\n\n${promptObjective}` }] }],
       generationConfig: {
         responseMimeType: "application/json",
       }
