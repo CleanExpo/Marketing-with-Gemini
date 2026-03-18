@@ -33,7 +33,7 @@ export async function POST(req: Request) {
 
     // Call Real Gemini
     const genAI = new GoogleGenerativeAI(geminiKey);
-    const model = genAI.getGenerativeModel({ model: "gemini-3.0-flash" }); // Upgraded to Gemini 3.0 Flash per user request
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" }); // Reverted: Gemini 3.0 Flash is not available on this API Key
 
     const systemPrompt = `You are a world-class Social Media Orchestration AI for Google Pomelli.
 The user will provide a campaign objective. 
