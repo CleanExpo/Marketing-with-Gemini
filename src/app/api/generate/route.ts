@@ -31,9 +31,10 @@ export async function POST(req: Request) {
     console.log(`[ORCHESTRATION] Initiated generation for user: ${userId || "local-test-user"}`);
     console.log(`[ORCHESTRATION] Objective: ${objective}`);
 
-    // Call Real Gemini
+    // Call Real Gemini — using correct model string from official docs:
+    // https://ai.google.dev/gemini-api/docs/models/gemini-3-flash-preview
     const genAI = new GoogleGenerativeAI(geminiKey);
-    const model = genAI.getGenerativeModel({ model: "gemini-3.0-flash" }); // Upgraded to Gemini 3.0 Flash as instructed
+    const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
 
     const systemPrompt = `You are a world-class Social Media Orchestration AI for Google Pomelli.
 The user will provide a campaign objective. 
