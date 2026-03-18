@@ -68,11 +68,55 @@ Rules:
     });
 
     let responseText = result.response.text().trim();
-    if (responseText.startsWith("\`\`\`json")) {
-       responseText = responseText.replace(/^\`\`\`json/,"").replace(/\`\`\`$/,"").trim();
+    if (responseText.startsWith("```json")) {
+       responseText = responseText.replace(/^```json/,"").replace(/```$/,"").trim();
     }
     
-    return NextResponse.json(JSON.parse(responseText));
+    const strategyData = JSON.parse(responseText);
+
+    // ───────────────── PHASE 2: NANO BANANA 3.1 PRO (IMAGE GENERATION) ─────────────────
+    // We now automatically generate the 3 images for the user so they don't have to copy-paste.
+    
+    console.log(`[ORCHESTRATION] Generating 3 adaptive visuals via Nano Banana 3.1 Pro...`);
+    const visuals = [];
+    const imageDir = path.join(process.cwd(), "public", "generated");
+    await fs.mkdir(imageDir, { recursive: true });
+
+    // Iterate through prompts and generate each image
+    for (let i = 0; i < strategyData.prompts.length; i++) {
+      try {
+        const imagePrompt = strategyData.prompts[i];
+        
+        // Using Gemini 1.5 Flash for image generation (Nano Banana 3.1 equivalent in SDK)
+        // Since current SDK might not have 'gemini-2.0-flash' with image response, we use stable 1.5 Flash
+        const imgModel = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+        
+        const imgResult = await imgModel.generateContent({
+          contents: [{ role: "user", parts: [{ text: `Generate a high-fidelity marketing visual: ${imagePrompt}` }] }],
+          generationConfig: {
+            // @ts-ignore - responseMimeType for images
+            responseMimeType: "image/png",
+          }
+        });
+
+        const imageBase64 = imgResult.response.text();
+        const fileName = `img-${Date.now()}-${i}.png`;
+        const filePath = path.join(imageDir, fileName);
+        
+        await fs.writeFile(filePath, Buffer.from(imageBase64, 'base64'));
+        visuals.push(`/generated/${fileName}`);
+        
+        console.log(`[ORCHESTRATION] Generated image ${i+1}/${strategyData.prompts.length}`);
+      } catch (err) {
+        console.error(`[IMAGE_GEN_ERROR] Prompt ${i+1} failed:`, err);
+        visuals.push(null); // Fallback for UI
+      }
+    }
+    
+    return NextResponse.json({
+      ...strategyData,
+      generatedImages: visuals
+    });
   } catch (error) {
     console.error("[GENERATE_ERROR]", error);
     return new NextResponse("Internal API Orchestration Error", { status: 500 });

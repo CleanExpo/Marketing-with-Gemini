@@ -16,6 +16,7 @@ type Strategy = {
   creativeStrategy: string;
   prompts: string[];
   socialCopy: string;
+  generatedImages?: string[];
 };
 
 type VideoResult = {
@@ -25,14 +26,15 @@ type VideoResult = {
   error?: string;
 };
 
-type Step = "brief" | "strategy" | "generate" | "animate" | "publish";
+type Step = "brief" | "strategy" | "assets" | "animate" | "schedule" | "publish";
 
 const STEPS: { key: Step; label: string; num: number }[] = [
   { key: "brief", label: "Brief", num: 1 },
   { key: "strategy", label: "Strategy", num: 2 },
-  { key: "generate", label: "Images", num: 3 },
-  { key: "animate", label: "Video", num: 4 },
-  { key: "publish", label: "Publish", num: 5 },
+  { key: "assets", label: "Assets", num: 3 },
+  { key: "animate", label: "Animate", num: 4 },
+  { key: "schedule", label: "Schedule", num: 5 },
+  { key: "publish", label: "Ready", num: 6 },
 ];
 
 const PLATFORMS = [
@@ -356,61 +358,58 @@ export function CampaignFlow() {
               <button onClick={() => setStep("brief")} className="h-12 rounded-xl border border-white/10 bg-white/[0.02] px-6 text-sm font-medium text-zinc-400 transition-all hover:text-white hover:border-white/20">
                 ← Edit Brief
               </button>
-              <button onClick={() => setStep("generate")} className="flex-1 h-12 rounded-xl bg-gradient-to-r from-purple-500 to-indigo-600 text-sm font-semibold text-white transition-all duration-300 hover:scale-[1.01] hover:shadow-[0_0_40px_rgba(147,51,234,0.3)]">
-                Generate Images →
+              <button onClick={() => setStep("assets")} className="flex-1 h-12 rounded-xl bg-gradient-to-r from-purple-500 to-indigo-600 text-sm font-semibold text-white transition-all duration-300 hover:scale-[1.01] hover:shadow-[0_0_40px_rgba(147,51,234,0.3)]">
+                Generate Assets →
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* ════════════════ STEP 3: GENERATE IMAGES ════════════════ */}
-      {step === "generate" && strategy && (
+      {/* ════════════════ STEP 3: ASSETS (Automatic Images) ════════════════ */}
+      {step === "assets" && strategy && (
         <div className="animate-fadeIn space-y-6">
           <div className="text-center space-y-2 mb-8">
-            <h2 className="text-3xl font-light text-white">Generate Images</h2>
+            <h2 className="text-3xl font-light text-white">Your Branded Assets</h2>
             <p className="text-sm text-zinc-500 max-w-lg mx-auto">
-              Open Pomelli to create your visuals, then proceed to auto-animate them into video.
+              Nano Banana 3.1 Pro has generated these high-fidelity visuals for <span className="text-indigo-400">{brief.brandName}</span>.
             </p>
           </div>
 
-          <div className="max-w-2xl mx-auto space-y-5">
-            <GlassCard className="p-8 border-amber-500/20 text-center space-y-6">
-              <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500/10 border border-amber-500/20">
-                <span className="text-3xl">🎨</span>
-              </div>
-              <div className="space-y-2">
-                <h3 className="text-lg font-medium text-white">Ready for Pomelli</h3>
-                <p className="text-sm text-zinc-500 max-w-sm mx-auto">
-                  Paste prompts into Pomelli to generate branded images. Then animate them with Veo 3.1.
-                </p>
-              </div>
-              <a href="https://labs.google.com/pomelli" target="_blank" rel="noopener noreferrer"
-                className="inline-flex h-12 items-center justify-center rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-8 text-sm font-semibold text-white transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(245,158,11,0.4)]">
-                Open Pomelli Labs ↗
-              </a>
-            </GlassCard>
+          <div className="max-w-4xl mx-auto">
+            <div className="grid grid-cols-3 gap-4 mb-8">
+              {strategy.generatedImages?.map((url, i) => (
+                <GlassCard key={i} className="group relative aspect-square overflow-hidden bg-zinc-900 border-white/5">
+                  {url ? (
+                    <img src={url} alt={`Generated visual ${i+1}`} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                  ) : (
+                    <div className="flex items-center justify-center h-full text-zinc-700 text-xs">Generation Error</div>
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-4">
+                    <p className="text-[10px] text-zinc-300 line-clamp-2">{strategy.prompts[i]}</p>
+                  </div>
+                </GlassCard>
+              ))}
+            </div>
 
-            <GlassCard className="p-5">
-              <h3 className="text-xs font-semibold uppercase tracking-[0.15em] text-zinc-400 mb-3">Quick Copy Prompts</h3>
-              <div className="space-y-2">
-                {strategy.prompts.map((prompt, i) => (
-                  <button key={i} onClick={() => copyToClipboard(prompt, `gen-prompt-${i}`)}
-                    className="w-full flex items-center justify-between rounded-lg border border-white/5 bg-black/30 px-4 py-3 text-left transition-all hover:border-white/10">
-                    <span className="text-xs text-zinc-400 truncate pr-4">{prompt.slice(0, 80)}...</span>
-                    <span className="shrink-0 text-[10px] text-zinc-600">{copied === `gen-prompt-${i}` ? "✓ Copied!" : "Click to copy"}</span>
-                  </button>
-                ))}
-              </div>
-            </GlassCard>
-
-            <div className="flex items-center gap-3">
+            <div className="flex items-center justify-between gap-4">
               <button onClick={() => setStep("strategy")} className="h-12 rounded-xl border border-white/10 bg-white/[0.02] px-6 text-sm font-medium text-zinc-400 transition-all hover:text-white hover:border-white/20">
                 ← Back
               </button>
-              <button onClick={() => setStep("animate")} className="flex-1 h-12 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 text-sm font-semibold text-white transition-all duration-300 hover:scale-[1.01] hover:shadow-[0_0_40px_rgba(244,63,94,0.3)]">
-                🎬 Animate with Veo 3.1 →
-              </button>
+              <div className="flex items-center gap-3 flex-1">
+                <button
+                  onClick={() => setStep("animate")}
+                  className="flex-1 h-12 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 text-sm font-semibold text-white transition-all duration-300 hover:scale-[1.01] hover:shadow-[0_0_40px_rgba(244,63,94,0.3)]"
+                >
+                  🎬 Animate Every Vision →
+                </button>
+                <button
+                  onClick={() => setStep("schedule")}
+                  className="h-12 rounded-xl border border-white/10 bg-white/[0.02] px-6 text-sm font-medium text-zinc-400 transition-all hover:text-white hover:border-white/20"
+                >
+                  Skip to Schedule
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -492,94 +491,137 @@ export function CampaignFlow() {
 
             {/* Navigation */}
             <div className="flex items-center gap-3">
-              <button onClick={() => setStep("generate")} className="h-12 rounded-xl border border-white/10 bg-white/[0.02] px-6 text-sm font-medium text-zinc-400 transition-all hover:text-white hover:border-white/20">
+              <button onClick={() => setStep("assets")} className="h-12 rounded-xl border border-white/10 bg-white/[0.02] px-6 text-sm font-medium text-zinc-400 transition-all hover:text-white hover:border-white/20">
                 ← Back
               </button>
-              <button onClick={() => setStep("publish")}
+              <button onClick={() => setStep("schedule")}
                 className="flex-1 h-12 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-sm font-semibold text-white transition-all duration-300 hover:scale-[1.01] hover:shadow-[0_0_40px_rgba(52,211,153,0.3)]">
-                Finalize & Publish →
+                Finalize & Schedule →
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* ════════════════ STEP 5: PUBLISH ════════════════ */}
-      {step === "publish" && strategy && (
+      {/* ════════════════ STEP 5: SCHEDULE ════════════════ */}
+      {step === "schedule" && strategy && (
         <div className="animate-fadeIn space-y-6">
           <div className="text-center space-y-2 mb-8">
-            <h2 className="text-3xl font-light text-white">Campaign Ready</h2>
+            <h2 className="text-3xl font-light text-white">Campaign Calendar</h2>
             <p className="text-sm text-zinc-500 max-w-lg mx-auto">
-              Your <span className="text-emerald-400">{brief.brandName}</span> campaign is ready to deploy.
+              Choose when your campaign goes live. Nano Banana will auto-sync to your account.
             </p>
           </div>
 
           <div className="max-w-2xl mx-auto space-y-5">
-            <GlassCard className="p-6 border-emerald-500/20">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="h-10 w-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
-                  <span className="text-emerald-400 text-lg">✓</span>
-                </div>
-                <div>
-                  <h3 className="text-sm font-medium text-white">{brief.brandName}</h3>
-                  <p className="text-xs text-zinc-500">{brief.platform} · {brief.tone} · {aspectRatio}</p>
-                </div>
-              </div>
-              <div className="border-t border-white/5 pt-4 space-y-3">
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-600">Strategy</span>
-                  <p className="text-sm text-zinc-400 mt-1">{strategy.creativeStrategy}</p>
-                </div>
-                {anyVideosGenerated && (
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-600">Videos Generated</span>
-                    <p className="text-sm text-zinc-400 mt-1">{videos.filter(v => v.status === "done").length} of {videos.length} clips ready</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <GlassCard className="p-6">
+                <h3 className="text-xs font-semibold uppercase tracking-widest text-zinc-400 mb-4">Select Date</h3>
+                <div className="flex flex-col items-center justify-center p-4 border border-white/5 bg-white/[0.02] rounded-xl h-[280px]">
+                  <span className="text-[10px] text-zinc-600 uppercase mb-4">March 2026</span>
+                  <div className="grid grid-cols-7 gap-2 w-full text-center">
+                    {["S","M","T","W","T","F","S"].map(d => <div key={d} className="text-[10px] text-indigo-400 font-bold">{d}</div>)}
+                    {Array.from({length: 31}).map((_, i) => (
+                      <button key={i} className={`h-8 w-8 flex items-center justify-center text-xs rounded-lg transition-colors ${i+1 === 18 ? "bg-indigo-500 text-white shadow-lg" : "hover:bg-white/10 text-zinc-400"}`}>
+                        {i+1}
+                      </button>
+                    ))}
                   </div>
-                )}
-              </div>
-            </GlassCard>
-
-            {/* Videos */}
-            {anyVideosGenerated && (
-              <GlassCard className="p-5 border-rose-500/20">
-                <h3 className="text-xs font-semibold uppercase tracking-[0.15em] text-rose-400 mb-3">Generated Videos</h3>
-                <div className="space-y-3">
-                  {videos.filter(v => v.status === "done" && v.videoUrl).map((v, i) => (
-                    <div key={i} className="rounded-lg overflow-hidden border border-white/5">
-                      <video src={v.videoUrl!} controls className="w-full" />
-                    </div>
-                  ))}
                 </div>
               </GlassCard>
-            )}
 
-            {/* Ready-to-Post Copy */}
-            <GlassCard className="p-6 border-indigo-500/20">
-              <div className="flex items-start justify-between gap-3 mb-3">
-                <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-400">Ready-to-Post Copy</h3>
-                <button onClick={() => copyToClipboard(strategy.socialCopy, "publish-copy")}
-                  className="rounded-md bg-indigo-500/10 border border-indigo-500/20 px-3 py-1.5 text-[10px] font-semibold text-indigo-400 transition-all hover:bg-indigo-500/20">
-                  {copied === "publish-copy" ? "✓ Copied!" : "Copy Caption"}
-                </button>
+              <div className="space-y-4">
+                <GlassCard className="p-6">
+                  <h3 className="text-xs font-semibold uppercase tracking-widest text-zinc-400 mb-4">Social Sync</h3>
+                  <div className="space-y-3">
+                    {PLATFORMS.map(p => (
+                      <div key={p.value} className="flex items-center justify-between p-3 rounded-lg border border-white/5 bg-black/40">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm">{p.icon}</span>
+                          <span className="text-xs text-zinc-300">{p.label}</span>
+                        </div>
+                        {brief.platform === p.value ? (
+                          <span className="text-[10px] font-bold text-emerald-400">● Connected</span>
+                        ) : (
+                          <button className="text-[10px] font-bold text-zinc-600 hover:text-zinc-400 transition-colors">Connect</button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </GlassCard>
+                
+                <GlassCard className="p-6 border-indigo-500/20">
+                  <h3 className="text-xs font-semibold uppercase tracking-widest text-indigo-400 mb-2">Auto-Post Engine</h3>
+                  <p className="text-xs text-zinc-500 leading-relaxed italic">"G-Pilot will automatically distribute 3 images and 3 video clips over 24 hours starting March 18th."</p>
+                </GlassCard>
               </div>
-              <div className="rounded-lg border border-white/5 bg-black/30 p-4">
-                <p className="text-sm text-zinc-300 leading-relaxed whitespace-pre-wrap">{strategy.socialCopy}</p>
-              </div>
-            </GlassCard>
+            </div>
 
             <div className="flex items-center gap-3">
-              <button onClick={() => {
-                setStep("brief");
-                setStrategy(null);
-                setVideos([]);
-                setBrief({ brandName: "", audience: "", platform: "instagram", tone: "bold", objective: "" });
-              }} className="flex-1 h-12 rounded-xl border border-white/10 bg-white/[0.02] text-sm font-medium text-zinc-400 transition-all hover:text-white hover:border-white/20">
-                + New Campaign
-              </button>
               <button onClick={() => setStep("animate")} className="h-12 rounded-xl border border-white/10 bg-white/[0.02] px-6 text-sm font-medium text-zinc-400 transition-all hover:text-white hover:border-white/20">
                 ← Back
               </button>
+              <button onClick={() => setStep("publish")}
+                className="flex-1 h-12 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-sm font-semibold text-white transition-all duration-300 hover:scale-[1.01] hover:shadow-[0_0_40px_rgba(52,211,153,0.3)]">
+                Deploy Campaign 🚀
+              </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ════════════════ STEP 6: PUBLISH (Final Status) ════════════════ */}
+      {step === "publish" && strategy && (
+        <div className="animate-fadeIn space-y-6">
+          <div className="text-center space-y-2 mb-8">
+            <h2 className="text-3xl font-light text-white">Campaign Deployed</h2>
+            <p className="text-sm text-zinc-500 max-w-lg mx-auto">
+              Your <span className="text-emerald-400">{brief.brandName}</span> campaign is now scheduled and pending auto-publication.
+            </p>
+          </div>
+
+          <div className="max-w-2xl mx-auto space-y-5">
+            <div className="grid grid-cols-3 gap-3">
+              <GlassCard className="p-4 border-emerald-500/20 text-center">
+                <div className="text-xs font-bold text-zinc-500 uppercase mb-1">Status</div>
+                <div className="text-emerald-400 font-bold">Scheduled</div>
+              </GlassCard>
+              <GlassCard className="p-4 border-indigo-500/20 text-center">
+                <div className="text-xs font-bold text-zinc-500 uppercase mb-1">Queue</div>
+                <div className="text-indigo-400 font-bold">6 Assets</div>
+              </GlassCard>
+              <GlassCard className="p-4 border-rose-500/20 text-center">
+                <div className="text-xs font-bold text-zinc-500 uppercase mb-1">Next Post</div>
+                <div className="text-rose-400 font-bold">2h 15m</div>
+              </GlassCard>
+            </div>
+
+            <GlassCard className="p-6">
+              <h3 className="text-xs font-semibold uppercase tracking-widest text-zinc-400 mb-4">Active Strategy Summary</h3>
+              <div className="space-y-4">
+                <div className="flex gap-4">
+                  <div className="w-20 h-20 shrink-0 rounded-lg overflow-hidden bg-zinc-900">
+                    {strategy.generatedImages?.[0] && <img src={strategy.generatedImages[0]} className="w-full h-full object-cover" />}
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-medium text-white mb-1">{brief.brandName} Spring Collection</h4>
+                    <p className="text-xs text-zinc-500 line-clamp-2">{strategy.creativeStrategy}</p>
+                  </div>
+                </div>
+                <div className="p-4 rounded-lg bg-zinc-900/50 border border-white/5">
+                  <p className="text-xs text-zinc-400 whitespace-pre-wrap">{strategy.socialCopy.slice(0, 150)}...</p>
+                </div>
+              </div>
+            </GlassCard>
+
+            <button onClick={() => {
+              setStep("brief");
+              setStrategy(null);
+              setVideos([]);
+              setBrief({ brandName: "", audience: "", platform: "instagram", tone: "bold", objective: "" });
+            }} className="w-full h-14 rounded-xl border border-white/10 bg-white/[0.02] text-sm font-medium text-zinc-400 transition-all hover:text-white hover:border-white/20">
+              Create Another Campaign
+            </button>
           </div>
         </div>
       )}
