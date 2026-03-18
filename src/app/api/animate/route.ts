@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 import { GoogleGenAI } from "@google/genai";
 import fs from "fs/promises";
 import path from "path";
 
 export async function POST(req: Request) {
   try {
-    const { prompt, aspectRatio = "9:16", quality = "fast" } = await req.json();
+    const { prompt, aspectRatio = "9:16", quality = "fast", brandName } = await req.json();
 
     if (!prompt) {
       return new NextResponse("Prompt is required", { status: 400 });
@@ -21,19 +22,45 @@ export async function POST(req: Request) {
       return new NextResponse("Missing API Key. Connect your key first.", { status: 403 });
     }
 
+    // ── PHASE 1: Gemini 3 Flash — Rewrite prompt for cinematic video ──
+    console.log(`[ANIMATE] Phase 1: Gemini 3 Flash prompt enhancement...`);
+    const textAI = new GoogleGenerativeAI(geminiKey);
+    const gemini = textAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
+
+    const directorPrompt = `You are a cinematic video director. Convert the following image prompt into a Veo 3.1 video generation prompt.
+
+RULES:
+1. Describe VISUAL SCENES ONLY — camera movements, lighting, atmosphere, and motion.
+2. NEVER include any text, titles, words, watermarks, or written language in the video. Veo cannot render readable text.
+3. Focus on: smooth camera pans, cinematic lighting, product hero shots, lifestyle action.
+4. Keep it under 80 words. Output only the final video prompt, nothing else.
+5. Make it feel premium and cinematic, like an ad for ${brandName || "a luxury brand"}.
+
+Original image prompt:
+${prompt}`;
+
+    const geminiResult = await gemini.generateContent({
+      contents: [{ role: "user", parts: [{ text: directorPrompt }] }],
+    });
+
+    let videoPrompt = geminiResult.response.text().trim();
+    // Strip any markdown formatting if present
+    videoPrompt = videoPrompt.replace(/^```[\s\S]*?\n/, "").replace(/```$/, "").trim();
+
+    console.log(`[ANIMATE] Enhanced prompt: ${videoPrompt.slice(0, 120)}...`);
+
+    // ── PHASE 2: Veo 3.1 — Generate the video ──
     const modelName = quality === "quality"
       ? "veo-3.1-generate-preview"
       : "veo-3.1-fast-generate-preview";
 
-    console.log(`[ANIMATE] Starting Veo 3.1 video generation...`);
-    console.log(`[ANIMATE] Model: ${modelName} | Aspect: ${aspectRatio}`);
-    console.log(`[ANIMATE] Prompt: ${prompt.slice(0, 100)}...`);
+    console.log(`[ANIMATE] Phase 2: Veo 3.1 generation | Model: ${modelName} | Aspect: ${aspectRatio}`);
 
     const ai = new GoogleGenAI({ apiKey: geminiKey });
 
     let operation = await ai.models.generateVideos({
       model: modelName,
-      prompt: prompt,
+      prompt: videoPrompt,
       config: {
         aspectRatio: aspectRatio,
         durationSeconds: 8,
@@ -74,7 +101,7 @@ export async function POST(req: Request) {
       downloadPath: videoPath,
     });
 
-    console.log(`[ANIMATE] ✅ Video saved to ${videoPath}`);
+    console.log(`[ANIMATE] Video saved to ${videoPath}`);
 
     return NextResponse.json({
       success: true,
@@ -90,7 +117,7 @@ export async function POST(req: Request) {
         success: false,
         error: "Veo 3.1 is not available on your API key tier. Upgrade at ai.google.dev.",
         skipStep: true,
-      }, { status: 200 }); // 200 so the UI can handle gracefully
+      }, { status: 200 });
     }
 
     if (error?.status === 403 || error?.message?.includes("403")) {

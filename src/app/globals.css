@@ -1,11 +1,50 @@
 @import "tailwindcss";
 
-:root {
-  --background: hsl(240, 10%, 3.9%);
-  --foreground: hsl(0, 0%, 98%);
-  --card: hsl(240, 10%, 3.9%);
-  --card-foreground: hsl(0, 0%, 98%);
-  --border: hsl(240, 3.7%, 15.9%);
+/* ─── Dark Theme: Gun Metal Grey ─── */
+:root,
+[data-theme="dark"] {
+  --bg: #1c1f26;
+  --bg-elevated: #23272f;
+  --bg-card: rgba(255, 255, 255, 0.06);
+  --bg-card-hover: rgba(255, 255, 255, 0.10);
+  --text: #e8eaed;
+  --text-secondary: #9aa0a6;
+  --text-muted: #5f6368;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-hover: rgba(255, 255, 255, 0.16);
+  --accent: #6366f1;
+  --accent-muted: rgba(99, 102, 241, 0.15);
+  --success: #34d399;
+  --error: #f87171;
+  --warning: #fbbf24;
+  --backdrop: rgba(28, 31, 38, 0.85);
+  --background: #1c1f26;
+  --foreground: #e8eaed;
+  --card: #23272f;
+  --card-foreground: #e8eaed;
+}
+
+/* ─── Light Theme ─── */
+[data-theme="light"] {
+  --bg: #f4f5f7;
+  --bg-elevated: #ffffff;
+  --bg-card: rgba(0, 0, 0, 0.04);
+  --bg-card-hover: rgba(0, 0, 0, 0.07);
+  --text: #1a1a2e;
+  --text-secondary: #3d3d5c;
+  --text-muted: #6b7280;
+  --border: rgba(0, 0, 0, 0.12);
+  --border-hover: rgba(0, 0, 0, 0.20);
+  --accent: #6366f1;
+  --accent-muted: rgba(99, 102, 241, 0.12);
+  --success: #10b981;
+  --error: #ef4444;
+  --warning: #f59e0b;
+  --backdrop: rgba(244, 245, 247, 0.9);
+  --background: #f4f5f7;
+  --foreground: #1a1a2e;
+  --card: #ffffff;
+  --card-foreground: #1a1a2e;
 }
 
 @theme inline {
@@ -19,10 +58,11 @@
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--bg);
+  color: var(--text);
   font-family: Arial, Helvetica, sans-serif;
   -webkit-font-smoothing: antialiased;
+  transition: background 0.3s ease, color 0.3s ease;
 }
 
 /* ─── Step Transitions ─── */

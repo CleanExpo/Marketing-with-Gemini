@@ -1,13 +1,14 @@
 import { ClerkProvider } from '@clerk/nextjs'
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Pomelli Social Automation",
-  description: "Autonomous Social Media Generation with Google Pomelli",
+  title: "Nano Banana 4.0 — Campaign Manager",
+  description: "AI-Powered Marketing Campaign Generation",
 };
 
 export default function RootLayout({
@@ -17,9 +18,11 @@ export default function RootLayout({
 }>) {
   return (
     <ClerkProvider>
-      <html lang="en">
+      <html lang="en" data-theme="dark" suppressHydrationWarning>
         <body className={inter.className}>
-          {children}
+          <ThemeProvider>
+            {children}
+          </ThemeProvider>
         </body>
       </html>
     </ClerkProvider>
